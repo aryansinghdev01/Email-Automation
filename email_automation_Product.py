@@ -20,7 +20,7 @@ APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD", "")
 
 RESUME_FILE = "aryan_resume_Product.pdf"
 
-MAX_EMAILS_PER_RUN = 20
+MAX_EMAILS_PER_RUN = 15
 MIN_DELAY_SECONDS  = 30
 MAX_DELAY_SECONDS  = 60
 
@@ -29,28 +29,31 @@ def get_email_subject(company_name):
     return f"Exploring product roles at {company_name} — Aryan Singh"
 
 
+ROLE_VARIANTS = [
+    "I'm reaching out about Product Analyst or APM roles at {company_name}.",
+    "I'm writing to explore any open or upcoming product roles at {company_name}.",
+    "I'm interested in Product Analyst or Associate PM opportunities at {company_name}.",
+    "I wanted to check if {company_name} is hiring for any product roles — APM or Product Analyst.",
+    "Reaching out to see if there are product opportunities at {company_name} that might be a fit."
+]
+
+
 def get_email_body(hr_name, company_name):
     first_name = hr_name.strip().split()[0] if hr_name.strip() else "there"
     if first_name.lower() in {"hr", "hiring", "team", "recruitment", "talent", "careers", "people"}:
         first_name = "there"
 
-    body = f"""Hi,
+    opening = random.choice(ROLE_VARIANTS).format(company_name=company_name)
 
-I'm reaching out about any open or upcoming Product Analyst, Product Manager, or APM roles at {company_name}.
+    body = f"""Hi {first_name},
 
-Quick context: I spent the last year as a Software Developer (Data Engineering & Analytics) at Mylo, a D2C e-commerce startup — building funnels, cohort models, and dashboards that directly influenced product roadmap and marketing decisions. I realized I wanted to own the product thinking behind that work, not just measure it, so I'm now in the NextLeap PM Fellowship to formalize the transition.
+{opening}
 
-What I'd bring:
-- Designed an 11-step conversion funnel (DAU → order) segmented across 5 dimensions — used by the product team for drop-off analysis, experiments, and feature prioritization
-- Built an LTV cohort framework (250+ metrics, 0–24 month windows) that surfaced acquisition channel performance and informed marketing budget reallocation
-- Analyzed repeat purchase patterns, revealing 60%+ of repeats stayed within the same category — insight used to redesign cross-sell and recommendation strategies
-- Automated daily reporting (Python, GCP) — replaced 2+ hours/day of manual work with real-time dashboards for leadership
+Quick background — I spent the last year as a Software Developer doing data engineering and analytics at a D2C startup (Mylo), building funnels, cohort models, and dashboards that directly fed into product decisions. I'm now in a PM fellowship (NextLeap) formalizing the transition.
 
-I'm comfortable with SQL, Python, funnel/cohort analysis, and translating data into product decisions. Resume attached.
+Resume attached. If there's a fit or someone better to reach out to, I'd really appreciate a pointer.
 
-If there's a fit, I'd love to chat — and if not, a referral to the right person would mean a lot.
-
-Thanks for your time,
+Thanks,
 Aryan Singh
 aryansingh.dev01@gmail.com
 +91-7652008309 | linkedin.com/in/aryan-singh1310"""
