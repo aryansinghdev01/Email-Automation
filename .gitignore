@@ -1,0 +1,22 @@
+# Credentials — NEVER commit these
+credentials.json
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Resume PDFs — personal documents
+*.pdf
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# macOS
+.DS_Store
+
+# Project context (optional — remove this line if you want it on GitHub)
+PROJECT_CONTEXT.md

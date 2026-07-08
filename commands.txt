@@ -1,0 +1,11 @@
+# Step 1 — Generate HR contacts via Gemini
+python3 prospect_finder.py --domain data --count 20 --city Gurugram
+python3 prospect_finder.py --domain product --count 20 --city Gurugram
+
+# Step 2 — Push contacts from CSV into Google Sheet
+python3 append_to_sheet.py --domain data
+python3 append_to_sheet.py --domain product
+
+# Step 3 — Send emails
+python3 email_automation.py          # Data Engineer roles
+python3 email_automation_product.py  # Product roles
