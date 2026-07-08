@@ -4,18 +4,9 @@ Automated cold outreach system for job hunting. Reads HR contacts from a Google 
 
 ---
 
-## Tracks
-
-| Track | Script | Worksheet |
-|---|---|---|
-| Product Analyst / PM / APM | `email_automation_product.py` | `Product` |
-| Data Engineer / Analyst | `email_automation.py` | `Data Engineer` |
-
----
-
 ## Google Sheet Structure
 
-**Spreadsheet name:** `Cold Outreach Tracker`
+**Spreadsheet name:** `Cold Outreach Tracker` → worksheet: `Product`
 
 | Column | Header | Notes |
 |---|---|---|
@@ -54,12 +45,11 @@ pip install gspread oauth2client
 
 ### 4. Place required files in the project folder
 - `credentials.json` — GCP service account key
-- `aryan_resume_Product.pdf` — resume for product outreach
-- `aryan_resume_DE.pdf` — resume for DE outreach
+- `aryan_resume_Product.pdf` — resume
 
 ---
 
-## Running the bots
+## Running the bot
 
 ```bash
 # Normal run (sends up to MAX_EMAILS_PER_RUN)
@@ -73,9 +63,6 @@ python3 email_automation_product.py --dry-run
 
 # Dry run with a custom limit
 python3 email_automation_product.py --dry-run --limit 5
-
-# Data Engineer outreach
-python3 email_automation.py
 ```
 
 ---
