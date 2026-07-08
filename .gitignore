@@ -18,5 +18,5 @@ env/
 # macOS
 .DS_Store
 
-# Project context (optional — remove this line if you want it on GitHub)
+# Project context 
 PROJECT_CONTEXT.md
