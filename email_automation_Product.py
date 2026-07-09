@@ -24,6 +24,9 @@ MAX_EMAILS_PER_RUN = 15
 MIN_DELAY_SECONDS  = 30
 MAX_DELAY_SECONDS  = 60
 
+VALIDITY_COLUMN_HEADER = "Email Validity"
+VALID_STATUSES_TO_SEND = ["Deliverable", "Deliverable (catch-all server)"]
+
 
 def get_email_subject(company_name):
     return f"Exploring product roles at {company_name} — Aryan Singh"
@@ -145,10 +148,10 @@ def main():
 
     print(f"🔒 {len(already_emailed)} unique emails already sent in previous runs.\n")
 
-    sent_count    = 0
-    failed_count  = 0
-    skipped_dupes = 0
-    sheet_updates = []
+    sent_count         = 0
+    failed_count       = 0
+    skipped_dupes      = 0
+    skipped_validity   = 0
 
     for idx, row in enumerate(all_records):
         sheet_row    = idx + 2
@@ -157,8 +160,35 @@ def main():
         email        = str(row.get("Email", "")).strip()
         email_lower  = email.lower()
         status       = str(row.get("Status", "")).strip()
+        validity     = str(row.get(VALIDITY_COLUMN_HEADER, "")).strip()
 
         if status.startswith("Sent"):
+            continue
+
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        if not validity:
+            worksheet.update_cell(sheet_row, 4, f"Skipped — not verified yet — {timestamp}")
+            print(f"⚠️  Row {sheet_row}: Not verified — run Email Verification add-on first")
+            skipped_validity += 1
+            continue
+
+        if validity == "Not deliverable":
+            worksheet.update_cell(sheet_row, 4, f"Skipped — mailbox not deliverable — {timestamp}")
+            print(f"⚠️  Row {sheet_row}: Not deliverable ({email}) — skipped")
+            skipped_validity += 1
+            continue
+
+        if validity == "The mail server does not respond":
+            worksheet.update_cell(sheet_row, 4, f"Skipped — server did not respond — {timestamp}")
+            print(f"⚠️  Row {sheet_row}: Server did not respond ({email}) — skipped")
+            skipped_validity += 1
+            continue
+
+        if validity not in VALID_STATUSES_TO_SEND:
+            worksheet.update_cell(sheet_row, 4, f"Skipped — unknown validity status: {validity} — {timestamp}")
+            print(f"⚠️  Row {sheet_row}: Unknown validity status '{validity}' — skipped")
+            skipped_validity += 1
             continue
 
         if not email or not company_name or not hr_name:
@@ -166,8 +196,7 @@ def main():
             continue
 
         if email_lower in already_emailed:
-            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            sheet_updates.append({"range": f"D{sheet_row}", "values": [[f"Skipped — duplicate email — {timestamp}"]]})
+            worksheet.update_cell(sheet_row, 4, f"Skipped — duplicate email — {timestamp}")
             print(f"🔁 Row {sheet_row}: Duplicate email ({email}) — skipped")
             skipped_dupes += 1
             continue
@@ -176,9 +205,8 @@ def main():
             print(f"\n🛑 Reached limit of {limit} emails. Stopping.")
             break
 
-        subject   = get_email_subject(company_name)
-        body      = get_email_body(hr_name, company_name)
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        subject = get_email_subject(company_name)
+        body    = get_email_body(hr_name, company_name)
 
         print(f"📧 [{sent_count + 1}/{limit}] {'[DRY RUN] Would send' if dry_run else 'Sending'} to {hr_name} ({company_name}) — {email}...", end=" ")
 
@@ -190,22 +218,21 @@ def main():
 
         try:
             send_email(email, subject, body, RESUME_FILE)
-            sheet_updates.append({"range": f"D{sheet_row}", "values": [[f"Sent — {timestamp}"]]})
+            worksheet.update_cell(sheet_row, 4, f"Sent — {timestamp}")
             print("✅ Sent!")
             sent_count += 1
             already_emailed.add(email_lower)
         except smtplib.SMTPAuthenticationError:
-            sheet_updates.append({"range": f"D{sheet_row}", "values": [["Failed — Auth failed — check App Password"]]})
+            worksheet.update_cell(sheet_row, 4, "Failed — Auth failed — check App Password")
             print("❌ Auth failed — check App Password")
-            worksheet.batch_update(sheet_updates)
             sys.exit(1)
         except smtplib.SMTPRecipientsRefused:
-            sheet_updates.append({"range": f"D{sheet_row}", "values": [[f"Failed — Invalid email address — {timestamp}"]]})
+            worksheet.update_cell(sheet_row, 4, f"Failed — Invalid email address — {timestamp}")
             print("❌ Invalid email address")
             failed_count += 1
         except Exception as e:
             error_msg = str(e)[:80]
-            sheet_updates.append({"range": f"D{sheet_row}", "values": [[f"Failed — {error_msg} — {timestamp}"]]})
+            worksheet.update_cell(sheet_row, 4, f"Failed — {error_msg} — {timestamp}")
             print(f"❌ {error_msg}")
             failed_count += 1
 
@@ -214,18 +241,15 @@ def main():
             print(f"   ⏳ Waiting {delay}s before next email...")
             time.sleep(delay)
 
-    if sheet_updates and not dry_run:
-        worksheet.batch_update(sheet_updates)
-        print(f"\n📝 Sheet updated ({len(sheet_updates)} rows written).")
-
     print("\n" + "=" * 50)
     if dry_run:
         print(f"🔍 DRY RUN complete — {sent_count} emails would have been sent.")
     else:
-        print(f"✅ Sent: {sent_count}")
-        print(f"❌ Failed: {failed_count}")
-        print(f"🔁 Duplicates skipped: {skipped_dupes}")
-        print(f"⏭️  Other skipped: {len(all_records) - sent_count - failed_count - skipped_dupes}")
+        print(f"✅ Sent:                  {sent_count}")
+        print(f"❌ Failed:                {failed_count}")
+        print(f"🔁 Duplicates skipped:   {skipped_dupes}")
+        print(f"🚫 Validity skipped:     {skipped_validity}")
+        print(f"⏭️  Other skipped:        {len(all_records) - sent_count - failed_count - skipped_dupes - skipped_validity}")
     print("=" * 50)
 
 
